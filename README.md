@@ -4,29 +4,30 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Plotly Dash](https://img.shields.io/badge/Framework-Plotly%20Dash-orange)](https://dash.plotly.com/)
 
-Este proyecto es una plataforma de **Análisis Exploratorio de Grafos (EGA)** y **Data Storytelling** diseñada para visualizar y comprender el ecosistema de investigación financiado por el fondo FONDECYT en Chile (periodo 2012-2019). A través de una interfaz interactiva construida con **Plotly Dash**, la aplicación permite descubrir patrones de colaboración, hegemonía institucional y trayectorias académicas.
+Este proyecto de **Análisis Exploratorio de Grafos** y **Data Storytelling**, cuyo objetivo es visualizar y comprender el ecosistema de investigación financiado por el fondo FONDECYT en Chile (periodo 2012-2019), a través de una interfaz interactiva construida con [**Plotly Dash**](https://dash.plotly.com/), la aplicación permite descubrir patrones de colaboración, hegemonía institucional y trayectorias académicas.
 
-Web app alojada en [Railway](https://railway.com): [https://grafo-fondecyt-production.up.railway.app/](https://grafo-fondecyt-production.up.railway.app/)
-
-Esquema principal:
-
-![visualización de esquema neo4j](./img/graph.svg)
+Acceso a la beb app alojada en [Railway](https://railway.com): [https://grafo-fondecyt-production.up.railway.app/](https://grafo-fondecyt-production.up.railway.app/)
 
 ## 🚀 Pilares del Proyecto
 
 ### 1. Análisis Exploratorio de Grafos (EGA)
 El núcleo del proyecto utiliza **NetworkX** y **Dashvis** para modelar y visualizar grafos complejos:
 - **Knowledge Graph:** Una red multidimensional que conecta investigadores, proyectos, universidades y áreas de estudio. Permite entender el contexto completo de una adjudicación.
-- **Red de Co-ocurrencias:** Análisis de la colaboración científica donde los nodos (investigadores) crecen según su grado de conectividad y las aristas según la frecuencia de trabajo conjunto.
+- **Red de Co-ocurrencias:** Análisis de la colaboración científica en proyectos FONDECYT donde los nodos (investigadores) crecen según su grado de conectividad y las aristas según la frecuencia de trabajo conjunto.
 
-### 2. Data Storytelling
-Más que una simple visualización, la plataforma guía al usuario a través de narrativas de datos:
+El esquema de la red multidimensional corresponde a:
+
+Los datos, ya procesados, se encuentran disponibles en este [archivo CSV](./data/proyectos_fondecyt_2012-2019.csv), ubicado en la carpeta [./data](./data). La fuente corresponde a la Agencia Nacional de Investigación y Desarrollo (ANID).
+
+![visualización de esquema neo4j](./img/graph.svg)
+
+La plataforma guía al usuario a través de narrativas de datos:
 - **Hegemonía Institucional:** Exploración visual de la concentración del financiamiento en el sistema universitario chileno.
 - **Evolución Temática:** Uso de *bump charts* y análisis temporales para observar el ascenso y caída de distintas áreas del conocimiento.
 - **Calidad y Desempeño:** Distribución de calificaciones y métricas de éxito por área y año.
 
-### 3. Interactividad Avanzada
-Gracias a la integración con **Plotly Dash**, la exploración es dinámica y bidireccional:
+### 2. Interactividad Avanzada
+
 - **Filtros en Tiempo Real:** Segmentación por universidad, año y área de estudio con actualización instantánea de grafos y métricas.
 - **Exploración Visual:** Grafos navegables con zoom, selección de nodos y *tooltips* informativos.
 - **Sincronización:** Gráficos estadísticos (treemaps, donas, histogramas) que reaccionan a la navegación del grafo.
@@ -46,8 +47,8 @@ La plataforma se organiza en cuatro ejes principales:
 
 ## 🛠️ Stack Tecnológico
 
--   **Frontend & Dashboard:** [Dash](https://dash.plotly.com/), Dash Bootstrap Components.
--   **Visualización de Redes:** [Dashvis](https://github.com/Orion89/dashvis), [Pyvis](https://pyvis.readthedocs.io/).
+-   **Frontend & Dashboard:** [Dash](https://dash.plotly.com/), [Dash Bootstrap Components](https://www.dash-bootstrap-components.com/).
+-   **Visualización de Redes:** [Dashvis](https://github.com/lewkoo/dashvis), [Pyvis](https://pyvis.readthedocs.io/).
 -   **Procesamiento de Datos:** [Pandas](https://pandas.pydata.org/), NumPy.
 -   **Análisis de Grafos:** [NetworkX](https://networkx.org/).
 -   **Gráficos Estadísticos:** [Plotly Express/Graph Objects](https://plotly.com/python/).
