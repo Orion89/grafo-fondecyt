@@ -19,33 +19,19 @@ nodes_ = {
 }
 
 edges_ = {
-    'color': {
-        'inherit': 'both',
-    },
-    'arrows': {
-        'to': {
-            'enabled': True,
-            'scaleFactor': 0.5
-        }
-    },
-    'chosen': False,
-    "arrowStrikethrough": False,
-    'smooth': {
-        'type': "dynamic",
-        'roundness': 0.5,
-        'avoidOverlap': 0.5
-    }
+    # smooth False: aristas rectas (sin nodos soporte en la física) = más rendimiento
+    'smooth': False,
 }
 
 physics_ = {
     'enabled': True,
     'barnesHut': {
-        'gravitationalConstant': -5_000,
-        'centralGravity': 0,
-        'springLength': 500,
+        'gravitationalConstant': -2_500,
+        'centralGravity': 0.3,
+        'springLength': 120,
         'springConstant': 0.009,
-        'damping': 0.025,
-        'avoidOverlap': 0.1
+        'damping': 0.09,
+        'avoidOverlap': 0
     },
     'stabilization': {
         'iterations': 400
@@ -70,6 +56,8 @@ manipulation_ = {
 interaction_ = {
     'hover': True,
     'hoverConnectedEdges': True,
+    'tooltipDelay': 200,
+    'hideEdgesOnDrag': True,
     # 'multiselect': True,
     # 'keyboard': {
     #     'enabled': True,
@@ -94,7 +82,7 @@ default_options_ = dict(
     # width=width_,
     configure=configure_,
     # nodes=nodes_,
-    # edges=edges_,
+    edges=edges_,
     layout=layout_,
     interaction=interaction_,
     manipulation=manipulation_,

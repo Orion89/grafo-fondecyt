@@ -17,12 +17,14 @@ def nx_to_pyvis_process(nx_graph:nx.Graph=None):
     )
     
     node_ids = dict(zip(list(nx_graph.nodes()), range(1, nx_graph.number_of_nodes() + 1)))
+    degrees = dict(nx_graph.degree())
     for node in nx_graph.nodes(data=True):
         G_pyvis.add_node(
             node_ids[node[0]],
             label=node[1]['label'],
             title=node[1]['title'],
-            size=node[1]['size']
+            # radio = 6 + grado (7-34 px): nodos más chicos aceleran layout y render
+            size=6 + degrees[node[0]]
         )
     for edge in nx_graph.edges(data=True):
         G_pyvis.add_edge(

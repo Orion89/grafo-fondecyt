@@ -43,7 +43,7 @@ researchers_network = DashNetwork(
         "nodes": literal_eval(graph_data["nodes"]),
         "edges": literal_eval(graph_data["edges"]),
     },
-    enableHciEvents=True,
+    enableHciEvents=["selectNode"],
     enablePhysicsEvents=False,
     enableOtherEvents=False,
 )
