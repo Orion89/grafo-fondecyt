@@ -15,7 +15,7 @@ El núcleo del proyecto utiliza **NetworkX** y **Dashvis** para modelar y visual
 - **Knowledge Graph:** Una red multidimensional que conecta investigadores, proyectos, universidades y áreas de estudio. Permite entender el contexto completo de una adjudicación.
 - **Red de Co-ocurrencias:** Análisis de la colaboración científica en proyectos FONDECYT donde los nodos (investigadores) crecen según su grado de conectividad y las aristas según la frecuencia de trabajo conjunto.
 
-El esquema de la red multidimensional corresponde a:
+El esquema de la red multidimensional de la primera parte corresponde a:
 
 Los datos, ya procesados, se encuentran disponibles en este [archivo CSV](./data/proyectos_fondecyt_2012-2019.csv), ubicado en la carpeta [./data](./data). La fuente corresponde a la Agencia Nacional de Investigación y Desarrollo (ANID).
 

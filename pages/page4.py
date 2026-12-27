@@ -4,20 +4,17 @@ Página 4 — Red de co-ocurrencias de investigadores
 Grafo de co-ocurrencias de investigadores en proyectos Fondecyt 2012-2019.
 """
 
-from ast import literal_eval
 import pickle
 
+import dash
+import dash_bootstrap_components as dbc
 import networkx as nx
 import pandas as pd
-from pyvis.network import Network
-
-import dash
-from dash import html, dcc, callback, Input, Output, no_update
-from dashvis import DashNetwork
-import dash_bootstrap_components as dbc
 import plotly.graph_objects as go
+from dash import Input, Output, callback, dcc, html, no_update
+from dashvis import DashNetwork
 
-from data_process import nx_to_pyvis_process
+from data_process import nx_graph_to_vis_data
 from network_options import options
 
 dash.register_page(
@@ -31,7 +28,7 @@ dash.register_page(
 with open("./data/g_researches_nx_v5.pkl", "rb") as in_file:
     nx_graph = pickle.load(in_file)
 
-graph_data, G_pyvis = nx_to_pyvis_process(nx_graph=nx_graph)
+graph_data, id_to_label = nx_graph_to_vis_data(nx_graph=nx_graph)
 df_centralities_measures = pd.read_csv("./data/centralities_measures.csv")
 df_centralities_measures.set_index("nombre_completo", inplace=True)
 
@@ -40,8 +37,8 @@ researchers_network = DashNetwork(
     style={"height": graph_data["height"], "width": graph_data["width"]},
     options=options.default_options_,
     data={
-        "nodes": literal_eval(graph_data["nodes"]),
-        "edges": literal_eval(graph_data["edges"]),
+        "nodes": graph_data["nodes"],
+        "edges": graph_data["edges"],
     },
     enableHciEvents=["selectNode"],
     enablePhysicsEvents=False,
@@ -55,12 +52,24 @@ avg_clustering = nx.average_clustering(nx_graph)
 degree_assortativity = nx.degree_assortativity_coefficient(nx_graph)
 density = nx.density(nx_graph)
 
+info_text = (
+    f"num. subgrafos: {n_components}; num. nodos: {n_nodes}; num. aristas: {n_edges}; "
+    f"densidad: {density:.4f}; clustering promedio: {avg_clustering:.3f}; "
+    f"degree assortativity: {degree_assortativity:.3f}"
+)
+
+# promedios de centralidad del dataset (antes hardcodeados en el callback)
+centrality_means = df_centralities_measures[["DGC", "BTC", "EVC", "PRC"]].mean().tolist()
+
+# grado máximo real: bins dinámicos del histograma (antes fijos 0-30)
+max_degree = int(df_centralities_measures["degree"].max())
+
 modal = dbc.Modal(
     [
         dbc.ModalHeader(html.P("Cargando visualización...", className="fw-bold mb-0")),
         dbc.ModalBody(
             [
-                html.P("El proceso de carga del grafo puede tardar unos minutos."),
+                html.P("El proceso de carga del grafo puede tardar unos segundos."),
                 html.P("Puedes cerrar este cuadro."),
             ]
         ),
@@ -150,10 +159,10 @@ layout = html.Div(
                 dbc.Col(
                     [
                         html.P(
+                            info_text,
                             id="info-graph-1",
                             className="text-secondary fs-6 p-0 lh-sm text-end",
                         ),
-                        dcc.Interval(id="interval-1", interval=3000),
                     ],
                     width={"size": 11, "offset": 1},
                 )
@@ -165,10 +174,13 @@ layout = html.Div(
                 dbc.Col(
                     [
                         html.H5(
-                            id="title-plot-1", className="text-primary text-center"
+                            id="title-plot-1",
+                            className="invisible text-primary text-center",
                         ),
                         dcc.Graph(
-                            id="nodes-comparison-1", config={"displayModeBar": False}
+                            id="nodes-comparison-1",
+                            className="invisible",
+                            config={"displayModeBar": False},
                         ),
                     ],
                     width={"size": 6},
@@ -179,10 +191,12 @@ layout = html.Div(
                         html.H5(
                             id="title-plot-2",
                             children=["Número de colaboraciones en contexto"],
-                            className="text-primary text-center",
+                            className="invisible text-primary text-center",
                         ),
                         dcc.Graph(
-                            id="degree-histogram-1", config={"displayModeBar": False}
+                            id="degree-histogram-1",
+                            className="invisible",
+                            config={"displayModeBar": False},
                         ),
                     ],
                     width={"size": 6},
@@ -199,6 +213,7 @@ layout = html.Div(
 @callback(
     Output("modal-1", "is_open"),
     [Input("modal-close", "n_clicks")],
+    prevent_initial_call=True,
 )
 def close_modal(n_clicks):
     if n_clicks > 0:
@@ -213,13 +228,15 @@ def close_modal(n_clicks):
     Output("title-plot-1", "children"),
     Output("title-plot-2", "className"),
     Input("network-2", "selectNode"),
+    prevent_initial_call=True,
 )
 def node_comparison(selected_node_dict):
     if not selected_node_dict:
         return no_update, "invisible", "invisible", "", "invisible"
     node_selected_id = selected_node_dict["nodes"][0]
-    node_label = G_pyvis.node_map[node_selected_id]["label"]
-    node_statistics = df_centralities_measures.loc[node_label]
+    node_label = id_to_label[node_selected_id]
+    # columnas explícitas (antes slice posicional [-2]: descartaba degree y clustering)
+    node_statistics = df_centralities_measures.loc[node_label, ["DGC", "BTC", "EVC", "PRC"]]
 
     centralities_labels = {
         "DGC": "Degree centrality",
@@ -230,11 +247,11 @@ def node_comparison(selected_node_dict):
 
     fig = go.Figure()
     points_graph = go.Scatter(
-        x=node_statistics.values[:-2],
+        x=node_statistics.values,
         y=[
             centralities_labels[abr].replace(" ", "<br>")
-            for abr in node_statistics.index[:-2]
-        ],  # node_statistics.index[:-2],
+            for abr in node_statistics.index
+        ],
         name="Investigador",
         marker=dict(
             color="#3394D5",
@@ -247,11 +264,11 @@ def node_comparison(selected_node_dict):
     )
 
     points_descriptive = go.Scatter(
-        x=[0.001306, 0.000719, 0.003663972, 0.000370],
+        x=centrality_means,
         y=[
             centralities_labels[abr].replace(" ", "<br>")
-            for abr in node_statistics.index[:-2]
-        ],  # node_statistics.index[:-2],
+            for abr in node_statistics.index
+        ],
         name="Promedio",
         marker=dict(
             color="#91A1A2",
@@ -269,16 +286,14 @@ def node_comparison(selected_node_dict):
         xaxis=dict(
             showgrid=True,
             showline=True,
-            # range=[0.0, 0.3],
             linecolor="rgb(102, 102, 102)",
             tickfont_color="rgb(102, 102, 102)",
             showticklabels=True,
-            # dtick=10,
             ticks="outside",
             tickcolor="rgb(102, 102, 102)",
             ticktext=[
                 centralities_labels[abr].replace(" ", "<br>")
-                for abr in node_statistics.index[:-2]
+                for abr in node_statistics.index
             ],
         ),
         yaxis=dict(showgrid=True, showline=False, tickfont=dict(size=14)),
@@ -292,7 +307,6 @@ def node_comparison(selected_node_dict):
             x=0.6,
         ),
         width=800,
-        # height=600,
         paper_bgcolor="white",
         plot_bgcolor="white",
         hovermode="closest",
@@ -307,30 +321,32 @@ def node_comparison(selected_node_dict):
     Output("degree-histogram-1", "figure"),
     Output("degree-histogram-1", "className"),
     Input("network-2", "selectNode"),
+    prevent_initial_call=True,
 )
 def degree_histogram(selected_node_dict):
     if not selected_node_dict:
         return no_update, "invisible"
 
     node_selected_id = selected_node_dict["nodes"][0]
-    node_label = G_pyvis.node_map[node_selected_id]["label"]
+    node_label = id_to_label[node_selected_id]
     node_statistics = df_centralities_measures.loc[node_label].copy()
     node_degree = int(node_statistics["degree"])
 
+    # bins dinámicos con count exacto de colores = bins (antes fijos 0-30 / 31 colores)
     colors = [
-        "#3394D5" if degree == node_degree else "#E6E9EA" for degree in range(0, 30 + 1)
+        "#3394D5" if degree == node_degree else "#E6E9EA"
+        for degree in range(max_degree + 1)
     ]
 
     fig = go.Figure()
     hist_1 = go.Histogram(
         x=df_centralities_measures["degree"].values,
-        xbins=dict(start=0, end=30, size=1),
+        xbins=dict(start=0, end=max_degree + 1, size=1),
         marker=dict(color=colors),
         histfunc="count",
     )
     fig.add_trace(hist_1)
     fig.update_layout(
-        # title_text='Degree', # title of plot
         xaxis_title_text="Degree",  # xaxis label
         yaxis_title_text="Count",  # yaxis label
         bargap=0.05,  # gap between bars of adjacent location coordinates
@@ -341,15 +357,3 @@ def degree_histogram(selected_node_dict):
     )
 
     return fig, "visible"
-
-
-@callback(Output("info-graph-1", "children"), Input("interval-1", "n_intervals"))
-def show_graph_metrics(n_intervals):
-    if n_intervals:
-        info_text = f"""
-        num. subgrafos: {n_components}; num. nodos: {n_nodes}; num. aristas: {n_edges}; densidad: {density:.4f}; clustering promedio: {avg_clustering:.3f};
-        degree assortativity: {degree_assortativity:.3f}
-        """
-        return info_text
-    else:
-        return no_update

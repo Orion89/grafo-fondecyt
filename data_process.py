@@ -1,4 +1,6 @@
+import hashlib
 import json
+import os
 
 import networkx as nx
 import numpy as np
@@ -6,44 +8,85 @@ import pandas as pd
 from pyvis.network import Network
 
 
-def nx_to_pyvis_process(nx_graph:nx.Graph=None):
-    
-    G_pyvis = Network(
-        height="800px",
-        width="100%",
-        directed=False,
-        bgcolor="#222222",
-        font_color="#2c3e50"
-    )
-    
-    node_ids = dict(zip(list(nx_graph.nodes()), range(1, nx_graph.number_of_nodes() + 1)))
+LAYOUT_CACHE = "./data/page4_layout_v5.json"
+
+
+def _graph_fingerprint(G: nx.Graph) -> str:
+    """Huella del grafo (nodos + aristas): lo que determina el layout."""
+    nodes = "|".join(sorted(str(n) for n in G.nodes()))
+    edges = "|".join(sorted(f"{u}-{v}" for u, v in G.edges()))
+    return hashlib.sha256((nodes + "#" + edges).encode()).hexdigest()[:16]
+
+
+def _compute_positions(G: nx.Graph, seed: int, target_edge: float) -> dict:
+    """spring_layout global re-escalado a longitud de arista mediana ~ target_edge.
+
+    nx.spring_layout normaliza el resultado a una caja unitaria, por lo que hay
+    que re-escalar para que las aristas queden del orden de target_edge (y los
+    nodos de radio 7-34 px no queden diminutos en relación con las aristas).
+    """
+    pos = nx.spring_layout(G, seed=seed, iterations=50)
+    lens = [np.linalg.norm(np.array(pos[u]) - np.array(pos[v])) for u, v in G.edges()]
+    scale = target_edge / float(np.median(lens))
+    xs = np.array([pos[n][0] for n in G.nodes()])
+    ys = np.array([pos[n][1] for n in G.nodes()])
+    cx, cy = xs.mean(), ys.mean()
+    return {
+        n: (round((pos[n][0] - cx) * scale, 1), round((pos[n][1] - cy) * scale, 1))
+        for n in G.nodes()
+    }
+
+
+def nx_graph_to_vis_data(nx_graph: nx.Graph = None, seed: int = 42,
+                         target_edge: float = 120.0):
+    """Datos nodes/edges para DashNetwork con posiciones precomputadas (caché a disco).
+
+    Construye los dicts directamente desde NetworkX (sin pyvis/jsonpickle/
+    literal_eval). Reemplaza a nx_to_pyvis_process. Devuelve (graph_data,
+    id_to_label), donde graph_data incluye además height/width para el style.
+    """
+    fp = _graph_fingerprint(nx_graph)
+    pos = None
+    if os.path.exists(LAYOUT_CACHE):
+        try:
+            with open(LAYOUT_CACHE) as f:
+                c = json.load(f)
+            if (c.get("fingerprint") == fp and c.get("seed") == seed
+                    and c.get("target_edge") == target_edge
+                    and set(c["positions"]) == {str(n) for n in nx_graph.nodes()}):
+                pos = {n: tuple(v) for n, v in c["positions"].items()}
+        except Exception:
+            pos = None  # caché corrupta -> recalcular
+    if pos is None:
+        pos = _compute_positions(nx_graph, seed, target_edge)
+        with open(LAYOUT_CACHE, "w") as f:
+            json.dump(
+                {"fingerprint": fp, "seed": seed, "target_edge": target_edge,
+                 "positions": {str(n): list(p) for n, p in pos.items()}}, f)
+
+    node_ids = {name: i for i, name in enumerate(nx_graph.nodes(), start=1)}
+    id_to_label = {i: name for name, i in node_ids.items()}
     degrees = dict(nx_graph.degree())
-    for node in nx_graph.nodes(data=True):
-        G_pyvis.add_node(
-            node_ids[node[0]],
-            label=node[1]['label'],
-            title=node[1]['title'],
-            # radio = 6 + grado (7-34 px): nodos más chicos aceleran layout y render
-            size=6 + degrees[node[0]]
-        )
-    for edge in nx_graph.edges(data=True):
-        G_pyvis.add_edge(
-            node_ids[edge[0]],
-            node_ids[edge[1]],
-            weight=edge[2]['weight'],
-        )
-    G_pyvis.show_buttons(filter_=['physics', "layout"])
-    G_pyvis.barnes_hut(
-        gravity=-5_500, # -3.500
-        central_gravity=0,
-        spring_length=500, # 200
-        spring_strength=0.009,
-        damping=0.025,
-        overlap=0.98 # 0.2
-    )
-    G_data = json.loads(G_pyvis.to_json())
-    
-    return G_data, G_pyvis
+
+    nodes = [
+        {"id": node_ids[name], "label": d["label"], "title": d["title"],
+         "size": 6 + degrees[name],  # radio 7-34 px
+         "x": pos[name][0], "y": pos[name][1]}
+        for name, d in nx_graph.nodes(data=True)
+    ]
+
+    edges = []
+    for u, v, d in nx_graph.edges(data=True):
+        e = {"from": node_ids[u], "to": node_ids[v]}
+        # el default de vis-network es width=1: no serializar las aristas de peso 1
+        if d["weight"] > 1:
+            e["width"] = 1 + 0.75 * (d["weight"] - 1)  # 1.75-4.75 px
+        if "title" in d:  # 99 aristas no tienen folio
+            e["title"] = d["title"]
+        edges.append(e)
+
+    graph_data = {"nodes": nodes, "edges": edges, "height": "800px", "width": "100%"}
+    return graph_data, id_to_label
 
 
 

@@ -2,20 +2,10 @@ height_ = '100%'
 width_ = '100%'
 
 nodes_ = {
-    'shape': 'box',
-    'margin': 10,
-    'size': 25,
-    'borderWidth': 2,
-    'borderWidthSelected': 2,
-    'font': {
-        'multi': 'markdown',
-        'align': 'center',
-    },
-    'labelHighlightBold': True,
-    'widthConstraint': {
-        'minimum': 30,
-        'maximum': 100,
-    }
+    # atributos uniformes (antes redundantes en cada uno de los 2700 nodos; A4)
+    'color': '#97c2fc',
+    'shape': 'dot',
+    'font': {'color': '#2c3e50'},
 }
 
 edges_ = {
@@ -24,7 +14,10 @@ edges_ = {
 }
 
 physics_ = {
-    'enabled': True,
+    # Etapa 2: grafo estático con posiciones precomputadas. initPhysics hace fit
+    # aunque la física esté OFF (verificado en el bundle) -> carga instantánea y
+    # cero CPU en pan/zoom/drag. El drag no "regresa" (esperado en grafo estático).
+    'enabled': False,
     'barnesHut': {
         'gravitationalConstant': -2_500,
         'centralGravity': 0.3,
@@ -68,7 +61,8 @@ interaction_ = {
 }
 
 layout_ = {
-    'improvedLayout': True,
+    # posiciones precomputadas en servidor: Kamada-Kawai sobra
+    'improvedLayout': False,
 }
 
 configure_ = {
@@ -81,7 +75,7 @@ default_options_ = dict(
     # height=height_,
     # width=width_,
     configure=configure_,
-    # nodes=nodes_,
+    nodes=nodes_,
     edges=edges_,
     layout=layout_,
     interaction=interaction_,
