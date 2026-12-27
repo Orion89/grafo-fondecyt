@@ -14,7 +14,7 @@ import plotly.graph_objects as go
 from dash import Input, Output, callback, dcc, html, no_update
 from dashvis import DashNetwork
 
-from data_process import nx_graph_to_vis_data
+from data_process import build_researcher_meta, nx_graph_to_vis_data
 from network_options import options
 
 dash.register_page(
@@ -28,7 +28,9 @@ dash.register_page(
 with open("./data/g_researches_nx_v5.pkl", "rb") as in_file:
     nx_graph = pickle.load(in_file)
 
-graph_data, id_to_label = nx_graph_to_vis_data(nx_graph=nx_graph)
+df_proyectos = pd.read_csv("./data/proyectos_fondecyt_2012-2019.csv")
+meta = build_researcher_meta(df_proyectos, names=nx_graph.nodes())
+graph_data, id_to_label = nx_graph_to_vis_data(nx_graph=nx_graph, meta=meta)
 df_centralities_measures = pd.read_csv("./data/centralities_measures.csv")
 df_centralities_measures.set_index("nombre_completo", inplace=True)
 

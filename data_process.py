@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+from collections import Counter, defaultdict
 
 import networkx as nx
 import numpy as np
@@ -37,8 +38,73 @@ def _compute_positions(G: nx.Graph, seed: int, target_edge: float) -> dict:
     }
 
 
+def build_researcher_meta(df: pd.DataFrame, names=None) -> dict:
+    """Mapas derivados del CSV de proyectos (ground truth) para decorar page4.
+
+    - short: etiqueta corta (nombre + inicial de cada apellido). Si `names` se
+      entrega, las colisiones dentro de ese conjunto se desambiguan en dos
+      niveles: (1) nombre + apellido paterno completo + inicial materno,
+      (2) nombre + apellidos completos.
+    - pair_folios: (investigador_a, investigador_b) -> folios compartidos (asc).
+    - self_folios: investigador -> folios donde aparece >= 2 veces (self-loops).
+    - areas: investigador -> Counter de areas de estudio (tokens por coma).
+    """
+    first = df.groupby("nombre_completo").first()
+
+    def _base(r) -> str:
+        parts = [str(r["nombre1"]).strip().title()]
+        for col in ("paterno", "materno"):
+            s = r[col]
+            if isinstance(s, str) and s.strip():
+                parts.append(s.strip()[0].title() + ".")
+        return " ".join(parts)
+
+    short = {name: _base(r) for name, r in first.iterrows()}
+
+    scope = list(names) if names is not None else list(first.index)
+    for level in (1, 2):
+        groups = defaultdict(list)
+        for n in scope:
+            groups[short[n]].append(n)
+        colliding = {b: m for b, m in groups.items() if len(m) >= 2}
+        if not colliding:
+            break
+        for members in colliding.values():
+            for n in members:
+                r = first.loc[n]
+                nom = str(r["nombre1"]).strip().title()
+                pat = str(r["paterno"]).strip().title()
+                mat = str(r["materno"]).strip()
+                if level == 1:
+                    short[n] = f"{nom} {pat}" + (f" {mat[0].title()}." if mat else "")
+                else:
+                    short[n] = f"{nom} {pat} {mat.title()}" if mat else f"{nom} {pat}"
+
+    pair_folios = {}
+    for folio, g in df.groupby("folioproy"):
+        nm = sorted(g["nombre_completo"].unique())
+        for i in range(len(nm)):
+            for j in range(i + 1, len(nm)):
+                pair_folios.setdefault((nm[i], nm[j]), []).append(folio)
+
+    dup = defaultdict(list)
+    for (folio, name), count in df.groupby(["folioproy", "nombre_completo"]).size().items():
+        if count >= 2:
+            dup[name].append(folio)
+
+    areas = defaultdict(Counter)
+    for name, a in zip(df["nombre_completo"], df["area_estudio"]):
+        for tok in str(a).split(","):
+            tok = tok.strip()
+            if tok:
+                areas[name][tok] += 1
+
+    return {"short": short, "pair_folios": pair_folios,
+            "self_folios": dict(dup), "areas": dict(areas)}
+
+
 def nx_graph_to_vis_data(nx_graph: nx.Graph = None, seed: int = 42,
-                         target_edge: float = 120.0):
+                         target_edge: float = 120.0, meta: dict = None):
     """Datos nodes/edges para DashNetwork con posiciones precomputadas (caché a disco).
 
     Construye los dicts directamente desde NetworkX (sin pyvis/jsonpickle/
@@ -68,12 +134,29 @@ def nx_graph_to_vis_data(nx_graph: nx.Graph = None, seed: int = 42,
     id_to_label = {i: name for name, i in node_ids.items()}
     degrees = dict(nx_graph.degree())
 
-    nodes = [
-        {"id": node_ids[name], "label": d["label"], "title": d["title"],
-         "size": 6 + degrees[name],  # radio 7-34 px
-         "x": pos[name][0], "y": pos[name][1]}
-        for name, d in nx_graph.nodes(data=True)
-    ]
+    nodes = []
+    for name, d in nx_graph.nodes(data=True):
+        label, title = d["label"], d["title"]
+        if meta is not None:
+            label = meta["short"][name]
+            lines = [f"Nombre: {name}"]
+            cnt = meta["areas"].get(name)
+            if cnt:  # top-2 areas con conteo de proyectos (strings crudos)
+                top = ", ".join(f"{tok.title()} ({c})" for tok, c in cnt.most_common(2))
+                lines.append(f"Áreas de estudio: {top}")
+            unis = ", ".join(str(title).split("\n"))
+            lines.append(f"Instituciones patrocinantes: {unis}")
+            title = "\n".join(lines)
+        nodes.append(
+            {
+                "id": node_ids[name],
+                "label": label,
+                "title": title,
+                "size": 6 + degrees[name],  # radio 7-34 px
+                "x": pos[name][0],
+                "y": pos[name][1],
+            }
+        )
 
     edges = []
     for u, v, d in nx_graph.edges(data=True):
@@ -81,8 +164,16 @@ def nx_graph_to_vis_data(nx_graph: nx.Graph = None, seed: int = 42,
         # el default de vis-network es width=1: no serializar las aristas de peso 1
         if d["weight"] > 1:
             e["width"] = 1 + 0.75 * (d["weight"] - 1)  # 1.75-4.75 px
-        if "title" in d:  # 99 aristas no tienen folio
-            e["title"] = d["title"]
+        title = d.get("title")
+        if meta is not None:
+            # folios compartidos desde el CSV (ground truth); self-loops: >=2 filas
+            folios = meta["pair_folios"].get((u, v)) or meta["pair_folios"].get((v, u))
+            if not folios and u == v:
+                folios = meta["self_folios"].get(u)
+            if folios:
+                title = "Proyectos: " + ", ".join(str(f) for f in folios)
+        if title:
+            e["title"] = title
         edges.append(e)
 
     graph_data = {"nodes": nodes, "edges": edges, "height": "800px", "width": "100%"}
