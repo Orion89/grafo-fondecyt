@@ -4,9 +4,9 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Plotly Dash](https://img.shields.io/badge/Framework-Plotly%20Dash-orange)](https://dash.plotly.com/)
 
-Este proyecto de **Análisis Exploratorio de Grafos** y **Data Storytelling**, cuyo objetivo es visualizar y comprender el ecosistema de investigación financiado por el fondo FONDECYT en Chile (periodo 2012-2019), a través de una interfaz interactiva construida con [**Plotly Dash**](https://dash.plotly.com/), la aplicación permite descubrir patrones de colaboración, hegemonía institucional y trayectorias académicas.
+Proyecto de **Análisis Exploratorio de Grafos** y **Data Storytelling**, cuyo objetivo es visualizar y comprender el ecosistema de investigación financiado por el fondo FONDECYT en Chile (periodo 2012-2019) a través de una interfaz interactiva construida con [**Plotly Dash**](https://dash.plotly.com/). La aplicación permite descubrir patrones de colaboración, hegemonía institucional y trayectorias académicas.
 
-Acceso a la beb app alojada en [Railway](https://railway.com): [https://grafo-fondecyt-production.up.railway.app/](https://grafo-fondecyt-production.up.railway.app/)
+Acceso a la web app alojada en [Railway](https://railway.com): [https://grafo-fondecyt-production.up.railway.app/](https://grafo-fondecyt-production.up.railway.app/)
 
 ## 🚀 Pilares del Proyecto
 
@@ -17,9 +17,9 @@ El núcleo del proyecto utiliza **NetworkX** y **Dashvis** para modelar y visual
 
 El esquema de la red multidimensional de la primera parte corresponde a:
 
-Los datos, ya procesados, se encuentran disponibles en este [archivo CSV](./data/proyectos_fondecyt_2012-2019.csv), ubicado en la carpeta [./data](./data). La fuente corresponde a la Agencia Nacional de Investigación y Desarrollo (ANID).
-
 ![visualización de esquema neo4j](./img/graph.svg)
+
+Los datos, ya procesados, se encuentran disponibles en este [archivo CSV](./data/proyectos_fondecyt_2012-2019.csv), ubicado en la carpeta [./data](./data). La fuente corresponde a la Agencia Nacional de Investigación y Desarrollo (ANID).
 
 La plataforma guía al usuario a través de narrativas de datos:
 - **Hegemonía Institucional:** Exploración visual de la concentración del financiamiento en el sistema universitario chileno.
@@ -28,7 +28,7 @@ La plataforma guía al usuario a través de narrativas de datos:
 
 ### 2. Interactividad Avanzada
 
-- **Filtros en Tiempo Real:** Segmentación por universidad, año y área de estudio con actualización instantánea de grafos y métricas.
+- **Filtros:** Segmentación por universidad, año y área de estudio con actualización instantánea de grafos y métricas.
 - **Exploración Visual:** Grafos navegables con zoom, selección de nodos y *tooltips* informativos.
 - **Sincronización:** Gráficos estadísticos (treemaps, donas, histogramas) que reaccionan a la navegación del grafo.
 
@@ -39,9 +39,9 @@ La plataforma guía al usuario a través de narrativas de datos:
 La plataforma se organiza en cuatro ejes principales:
 
 1.  **Grafo de Conocimiento (Home):** Visualización global de la red FONDECYT con filtros obligatorios por institución para garantizar rendimiento y claridad.
-2.  **Red de Colaboración:** Análisis profundo de la red de co-autores y colaboradores, permitiendo identificar clústeres de investigación y líderes de red.
-3.  **Tendencias del Sistema:** Un espacio dedicado al storytelling donde se analiza si el financiamiento se ha democratizado y cómo han mutado las prioridades científicas.
-4.  **Trayectorias e Investigadores:** Análisis de movilidad académica, evolución de postdoctorados y colaboración interdisciplinaria.
+2.  **Tendencias del Sistema:** Espacio dedicado al storytelling donde se analiza si el financiamiento se ha democratizado y cómo han mutado las prioridades científicas.
+3.  **Trayectorias e Investigadores:** Análisis de movilidad académica, evolución de postdoctorados y colaboración interdisciplinaria.
+4.  **Red de Colaboración:** Análisis de la red de co-autores y colaboradores, permitiendo identificar clústeres de investigación y líderes de red.
 
 ---
 
@@ -76,4 +76,4 @@ La plataforma se organiza en cuatro ejes principales:
 
 ---
 
-> **Nota:** Este es un proyecto académico desarrollado por [Leonardo Molina V.](https://www.linkedin.com/in/leonardo-molina-v-68a601183/) para la exploración visual de datos científicos.
+> **Nota:** Proyecto académico desarrollado por [Leonardo Molina V.](https://www.linkedin.com/in/leonardo-molina-v-68a601183/) para la exploración visual de datos científicos.
